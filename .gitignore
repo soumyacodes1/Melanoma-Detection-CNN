@@ -1,0 +1,20 @@
+# Dataset files
+dataset/
+*.zip
+
+# Model files
+*.h5
+*.keras
+*.pth
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Virtual environment
+venv/
+.env/
+
+# IDE
+.vscode/
