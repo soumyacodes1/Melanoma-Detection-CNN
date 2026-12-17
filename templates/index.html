@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melanoma Detection Using CNN — HAM10000 Classifier</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --surface: #ffffff;
+            --surface-muted: #f8fafc;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #475569;
+            --primary: #0f766e;
+            --primary-hover: #0d5e58;
+            --primary-soft: #ccfbf1;
+            --accent: #0284c7;
+            --warn-bg: #fffbeb;
+            --warn-border: #f59e0b;
+            --warn-text: #92400e;
+            --error-bg: #fef2f2;
+            --error-border: #ef4444;
+            --error-text: #991b1b;
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(180deg, #eef6f6 0%, var(--bg) 320px);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 32px 16px 48px;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        .disclaimer {
+            background: var(--warn-bg);
+            border: 1px solid #fcd34d;
+            border-left: 5px solid var(--warn-border);
+            color: var(--warn-text);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.94rem;
+        }
+
+        .disclaimer strong {
+            font-weight: 700;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 28px;
+            margin-bottom: 24px;
+        }
+
+        .error-box {
+            background: var(--error-bg);
+            border: 1px solid #fecaca;
+            border-left: 5px solid var(--error-border);
+            color: var(--error-text);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 14px;
+            background: var(--surface-muted);
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+            position: relative;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background: #f0fdfa;
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            border-radius: 12px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .upload-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 4px;
+        }
+
+        .upload-hint {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+
+        .preview-strip {
+            display: none;
+            align-items: center;
+            gap: 14px;
+            margin-top: 16px;
+            padding: 12px 14px;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .preview-strip.visible {
+            display: flex;
+        }
+
+        .preview-strip img {
+            width: 56px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .preview-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .preview-name {
+            font-weight: 600;
+            font-size: 0.92rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .preview-status {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .actions {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        .image-panel {
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .image-panel img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            border-radius: 10px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .image-caption {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            word-break: break-word;
+        }
+
+        .prediction-hero {
+            background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+            border: 1px solid #bae6fd;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 22px;
+        }
+
+        .hero-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .hero-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .hero-category {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .hero-code {
+            display: inline-block;
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 6px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .hero-score {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .scores-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: var(--text);
+        }
+
+        .score-row {
+            margin-bottom: 12px;
+        }
+
+        .score-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .score-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            margin-bottom: 5px;
+            gap: 12px;
+        }
+
+        .score-name {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .score-name code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.8rem;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            padding: 1px 6px;
+            border-radius: 5px;
+            margin-right: 6px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .score-row.top .score-name {
+            font-weight: 700;
+        }
+
+        .score-value {
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .score-row.top .score-value {
+            color: var(--primary);
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: #94a3b8;
+            border-radius: 999px;
+        }
+
+        .score-row.top .bar-fill {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 720px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            .card {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span class="badge">HAM10000 CNN Prototype</span>
+            <h1>Melanoma Detection Using CNN</h1>
+            <p class="subtitle">
+                Upload a skin lesion image (JPG, JPEG, or PNG) to view the trained CNN model's predicted HAM10000 category and confidence scores.
+            </p>
+        </header>
+
+        <div class="disclaimer" role="alert">
+            <div>&#9888;&#65039;</div>
+            <div>
+                <strong>Disclaimer:</strong> Educational prototype only. Not for medical diagnosis. Consult a qualified dermatologist.
+            </div>
+        </div>
+
+        <section class="card">
+            {% if error %}
+            <div class="error-box" role="alert">{{ error }}</div>
+            {% endif %}
+
+            <form id="upload-form" method="POST" action="/" enctype="multipart/form-data">
+                <div class="upload-zone" id="upload-zone">
+                    <input
+                        type="file"
+                        id="image-input"
+                        name="image"
+                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                        required
+                    >
+                    <div class="upload-icon">+</div>
+                    <div class="upload-title">Drop a skin lesion image here, or click to browse</div>
+                    <div class="upload-hint">Supported formats: JPG, JPEG, PNG (max 10 MB)</div>
+                </div>
+
+                <div class="preview-strip" id="preview-strip">
+                    <img id="preview-thumb" src="" alt="Selected image preview">
+                    <div class="preview-meta">
+                        <div class="preview-name" id="preview-name"></div>
+                        <div class="preview-status">Ready to classify</div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn" id="submit-btn">Run Prediction</button>
+                </div>
+            </form>
+        </section>
+
+        {% if prediction %}
+        <section class="card" aria-live="polite">
+            <div class="results-grid">
+                <div class="image-panel">
+                    <img src="{{ image_data_uri }}" alt="Uploaded skin lesion image">
+                    <div class="image-caption">{{ filename }}</div>
+                </div>
+
+                <div>
+                    <div class="prediction-hero">
+                        <div class="hero-label">Predicted HAM10000 Category</div>
+                        <div class="hero-main">
+                            <div class="hero-category">
+                                {{ prediction.predicted_name }}
+                                <span class="hero-code">{{ prediction.predicted_code }}</span>
+                            </div>
+                            <div class="hero-score">{{ prediction.confidence_pct }}</div>
+                        </div>
+                    </div>
+
+                    <div class="scores-title">All HAM10000 Class Scores</div>
+                    {% for item in prediction.scores %}
+                    <div class="score-row {% if loop.first %}top{% endif %}">
+                        <div class="score-meta">
+                            <span class="score-name">
+                                <code>{{ item.code }}</code>{{ item.name }}
+                            </span>
+                            <span class="score-value">{{ item.percentage }} ({{ "%.4f"|format(item.probability) }})</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" style="width: {{ item.bar_width }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <footer>
+            Educational prototype only. Not for medical diagnosis. Consult a qualified dermatologist.
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            const uploadZone = document.getElementById("upload-zone");
+            const fileInput = document.getElementById("image-input");
+            const previewStrip = document.getElementById("preview-strip");
+            const previewThumb = document.getElementById("preview-thumb");
+            const previewName = document.getElementById("preview-name");
+            const form = document.getElementById("upload-form");
+            const submitBtn = document.getElementById("submit-btn");
+
+            function showPreview(file) {
+                if (!file) {
+                    previewStrip.classList.remove("visible");
+                    return;
+                }
+                previewName.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    previewThumb.src = event.target.result;
+                    previewStrip.classList.add("visible");
+                };
+                reader.readAsDataURL(file);
+            }
+
+            fileInput.addEventListener("change", function () {
+                showPreview(fileInput.files[0]);
+            });
+
+            uploadZone.addEventListener("dragover", function (event) {
+                event.preventDefault();
+                uploadZone.classList.add("dragover");
+            });
+
+            uploadZone.addEventListener("dragleave", function () {
+                uploadZone.classList.remove("dragover");
+            });
+
+            uploadZone.addEventListener("drop", function (event) {
+                event.preventDefault();
+                uploadZone.classList.remove("dragover");
+                if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+                    fileInput.files = event.dataTransfer.files;
+                    showPreview(event.dataTransfer.files[0]);
+                }
+            });
+
+            form.addEventListener("submit", function () {
+                if (fileInput.files && fileInput.files.length > 0) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "Analyzing...";
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

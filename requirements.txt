@@ -4,4 +4,7 @@ pandas
 matplotlib
 scikit-learn
 pillow
+flask
+werkzeug
+gunicorn
 jupyter

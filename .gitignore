@@ -1,20 +1,54 @@
 # Dataset files
 dataset/
 *.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
 
 # Model files
+models/*
 *.h5
 *.keras
+*.weights.h5
 *.pth
+*.pt
+*.onnx
+*.pkl
+*.pb
+!models/melanoma_cnn_model.keras
 
-# Python cache
+# Temporary and OS files
+*.tmp
+*.temp
+*.log
+*.bak
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python cache and build artifacts
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
 
-# Virtual environment
+# Virtual environments & secrets
 venv/
+.venv/
+env/
+.env
 .env/
 
 # IDE
 .vscode/
+.idea/
